@@ -33,3 +33,23 @@ export async function authFetch(input: string, init: RequestInit = {}): Promise<
 export async function adminOp(body: unknown): Promise<void> {
   await authFetch('/api/admin', { method: 'POST', body: JSON.stringify(body) });
 }
+
+// Cek langsung ke API website publik bahwa perubahan sudah terbaca dari DB utama.
+// Gagal kalau website masih membaca mirror atau belum menampilkan perubahan.
+export async function verifyPublicSite(check: (data: any) => boolean): Promise<boolean> {
+  const base = (((import.meta as any).env?.VITE_PUBLIC_SITE_URL as string | undefined) || 'https://sixwalid.vercel.app').replace(/\/+$/, '');
+  const url = `${base}/api/k7f2q9x4`;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (res.ok && res.headers.get('X-Data-Source') === 'primary') {
+        const data = await res.json();
+        if (check(data)) return true;
+      }
+    } catch {
+      // jaringan lambat/gagal — coba lagi
+    }
+    if (attempt < 2) await new Promise((r) => setTimeout(r, 500));
+  }
+  return false;
+}

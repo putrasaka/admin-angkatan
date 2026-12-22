@@ -23,6 +23,7 @@ import {
   AlertTriangle,
   Info,
   X,
+  Loader2,
 } from 'lucide-react';
 
 interface AdminDashboardProps {
@@ -32,7 +33,7 @@ interface AdminDashboardProps {
 type AdminTab = 'moments' | 'videos' | 'biodata' | 'before-after' | 'graduation' | 'visitors' | 'feedback';
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
-  const { students, moments, videoMoments, graduationData, resetToDefaultData, toasts, dismissToast, isApiConfigured } = useDataStore();
+  const { students, moments, videoMoments, graduationData, resetToDefaultData, toasts, dismissToast, isApiConfigured, syncStatus } = useDataStore();
   const [activeTab, setActiveTab] = useState<AdminTab>('moments');
   const [showResetConfirm, setShowResetConfirm] = useState(false);
 
@@ -79,6 +80,29 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
           </div>
         ))}
       </div>
+
+      {/* Status sinkronisasi: Menyimpan → Memverifikasi website → Tersinkron */}
+      {syncStatus.phase !== 'idle' && (
+        <div
+          aria-live="polite"
+          className={`fixed bottom-5 left-5 z-50 flex items-center gap-2 max-w-sm p-3 rounded-2xl border shadow-2xl backdrop-blur-md text-xs font-semibold transition-all ${
+            syncStatus.phase === 'synced'
+              ? 'bg-emerald-950/90 border-emerald-700 text-emerald-200'
+              : syncStatus.phase === 'error'
+              ? 'bg-red-950/90 border-red-700 text-red-200'
+              : 'bg-[#202940]/95 border-[#9A8678] text-[#CAAA98]'
+          }`}
+        >
+          {syncStatus.phase === 'synced' ? (
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          ) : syncStatus.phase === 'error' ? (
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+          ) : (
+            <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
+          )}
+          <span>{syncStatus.message}</span>
+        </div>
+      )}
 
       {/* Admin Top Header Bar */}
       <header className="sticky top-0 z-40 bg-[#202940]/95 backdrop-blur-md border-b border-[#4B4038] shadow-md">
